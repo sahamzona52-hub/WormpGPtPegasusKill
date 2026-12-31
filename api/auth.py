@@ -1,9 +1,23 @@
 import hashlib
 import secrets
 import hmac
+import re
+import time
+from collections import defaultdict
 from functools import wraps
 from flask import request, jsonify, g
 from api.config import SECRET_KEY
+
+# In-memory rate limiter
+_attempts = defaultdict(list)
+
+def rate_limit(key: str, max_attempts: int = 5, window: int = 300) -> bool:
+    now = time.time()
+    _attempts[key] = [t for t in _attempts[key] if now - t < window]
+    if len(_attempts[key]) >= max_attempts:
+        return False
+    _attempts[key].append(now)
+    return True
 
 
 def hash_password(password: str) -> str:
@@ -72,5 +86,18 @@ def require_admin(f):
 
 
 def validate_email(email: str) -> bool:
-    import re
-    return bool(re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email))
+    return bool(re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email or ""))
+
+
+def validate_password_strong(pw: str) -> bool:
+    if not pw or len(pw) < 8:
+        return False
+    if not re.search(r"[A-Z]", pw):
+        return False
+    if not re.search(r"[a-z]", pw):
+        return False
+    if not re.search(r"[0-9]", pw):
+        return False
+    if not re.search(r"[^A-Za-z0-9]", pw):
+        return False
+    return True
