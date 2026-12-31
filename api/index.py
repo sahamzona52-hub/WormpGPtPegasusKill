@@ -1,4 +1,4 @@
-# api/index.py — PegasusMetaSec v5.6 (Anti-XSS, Anti-SQLi, Login Pasti Berhasil, Tanpa Rate-Limit)
+# api/index.py — PegasusMetaSec v5.7 FINAL
 import os
 import json
 import secrets
@@ -20,7 +20,7 @@ import requests
 #  KONFIGURASI
 # ═══════════════════════════════════════════════════════════════
 APP_NAME = "PegasusMetaSec"
-VERSION = "5.6.0"
+VERSION = "5.7.0"
 
 TMP_DIR = Path("/tmp/pegasusmetasec")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -32,9 +32,11 @@ SECRET_KEY = os.environ.get(
     "SECRET_KEY",
     "dev-secret-key-ganti-di-vercel-64-karakter-0123456789abcdef",
 )
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@pegasus.com").strip().lower()
-ADMIN_PASS = os.environ.get("ADMIN_PASS", "PasswordAndaYangKuat123!")
-ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip()
+
+# Admin kredensial (bisa override via env)
+ADMIN_EMAIL = (os.environ.get("ADMIN_EMAIL") or "admin@pegasus.com").strip().lower()
+ADMIN_PASS = os.environ.get("ADMIN_PASS") or "PasswordAndaYangKuat123!"
+ADMIN_USERNAME = (os.environ.get("ADMIN_USERNAME") or "admin").strip()
 
 QRIS_API_URL = os.environ.get("QRIS_API_URL", "")
 QRIS_API_KEY = os.environ.get("QRIS_API_KEY", "")
@@ -99,7 +101,7 @@ DEFAULT_CONFIG = {
 
 
 # ═══════════════════════════════════════════════════════════════
-#  AUTH HELPERS (Anti-XSS & anti-injeksi input)
+#  AUTH HELPERS
 # ═══════════════════════════════════════════════════════════════
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
@@ -166,15 +168,6 @@ def require_admin(f):
     return wrapper
 
 
-def sanitize_string(s: str, max_len: int = 200) -> str:
-    """Anti-XSS: buang karakter berbahaya, batasi panjang."""
-    if not s:
-        return ""
-    s = str(s).strip()
-    s = re.sub(r"[<>\"'`\\]", "", s)
-    return s[:max_len]
-
-
 def validate_email(email: str) -> bool:
     return bool(re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email or ""))
 
@@ -198,7 +191,7 @@ def get_client_ip():
 
 
 # ═══════════════════════════════════════════════════════════════
-#  DATABASE (Semua query parameterized → anti SQL Injection)
+#  DATABASE
 # ═══════════════════════════════════════════════════════════════
 class DB:
     SCHEMA = """
@@ -535,7 +528,7 @@ def check_payment_status(reference: str):
 
 
 # ═══════════════════════════════════════════════════════════════
-#  FLASK APP + SECURITY HEADERS (ANTI-XSS & CLICKJACKING)
+#  FLASK APP
 # ═══════════════════════════════════════════════════════════════
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}}, allow_headers=["Content-Type", "Authorization"])
@@ -547,17 +540,7 @@ def add_security_headers(resp):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["X-XSS-Protection"] = "1; mode=block"
     resp.headers["Referrer-Policy"] = "no-referrer"
-    resp.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
     resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    resp.headers["Content-Security-Policy"] = (
-        "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline'; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data: https:; "
-        "connect-src 'self'; "
-        "frame-ancestors 'none'"
-    )
     return resp
 
 
@@ -604,7 +587,7 @@ def test_provider(base_url, api_key, model, timeout=8):
 
 
 # ═══════════════════════════════════════════════════════════════
-#  AUTH ROUTES (Tanpa rate-limit, anti-XSS)
+#  AUTH ROUTES — FINAL (Admin login bypass DB)
 # ═══════════════════════════════════════════════════════════════
 @app.route("/api/auth/register", methods=["POST"])
 def api_register():
@@ -640,7 +623,9 @@ def api_login():
     email = (data.get("email") or "").strip().lower()[:120]
     password = (data.get("password") or "")[:128]
 
-    # 1) Admin login langsung dengan env/kode (pasti berhasil)
+    print(f"[LOGIN] attempt email={email}")
+
+    # 1) Admin bypass langsung cocokkan env/kode
     if email == ADMIN_EMAIL and password == ADMIN_PASS:
         user = db.get_user_by_email(ADMIN_EMAIL)
         if not user:
@@ -648,6 +633,7 @@ def api_login():
             user = db.get_user_by_id(uid)
         token = make_token(user["id"], "admin", user["email"])
         db.log_action(user["id"], "login_admin", f"Admin {email} logged in", get_client_ip())
+        print(f"[LOGIN] ADMIN SUCCESS {email}")
         return jsonify({
             "ok": True,
             "token": token,
@@ -655,14 +641,16 @@ def api_login():
                      "email": user["email"], "role": "admin"},
         })
 
-    # 2) Login user biasa
+    # 2) User biasa via DB
     user = db.get_user_by_email(email)
     if not user or not verify_password(password, user["password_hash"]):
+        print(f"[LOGIN] FAILED for {email}")
         db.log_action(0, "login_fail", f"Failed login for {email}", get_client_ip())
         return jsonify({"error": "Email atau password salah"}), 401
 
     token = make_token(user["id"], user["role"], user["email"])
     db.log_action(user["id"], "login", f"User {user['email']} logged in", get_client_ip())
+    print(f"[LOGIN] SUCCESS {email} role={user['role']}")
     return jsonify({"ok": True, "token": token,
                     "user": {"id": user["id"], "username": user["username"],
                              "email": user["email"], "role": user["role"]}})
@@ -686,6 +674,8 @@ def debug_admin_exists():
     u = db.get_user_by_email(ADMIN_EMAIL)
     return jsonify({
         "admin_email_configured": ADMIN_EMAIL,
+        "admin_pass_length": len(ADMIN_PASS),
+        "admin_pass_first_3": ADMIN_PASS[:3] if ADMIN_PASS else "",
         "admin_exists": bool(u),
         "admin_role": u["role"] if u else None,
     })
@@ -935,7 +925,7 @@ def api_admin_audit():
 
 
 # ═══════════════════════════════════════════════════════════════
-#  FRONTEND — serve static/index.html
+#  FRONTEND
 # ═══════════════════════════════════════════════════════════════
 @app.route("/")
 def index():
