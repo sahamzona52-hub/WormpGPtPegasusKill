@@ -30,14 +30,16 @@
   --shadow-lg:0 16px 56px rgba(0,0,0,.8);
   --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:20px;
 }
-html,body{height:100%;overflow-x:hidden}
+html,body{height:100%;width:100%;overflow-x:hidden}
 body{
   font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
   font-size:14px;line-height:1.6;color:var(--text);
   background:var(--bg-0);-webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
   min-height:100vh;position:relative;
 }
 
+/* BACKGROUND LAYERS */
 #bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
 #bgGrid{
   position:fixed;inset:0;z-index:0;pointer-events:none;
@@ -76,16 +78,30 @@ body{
 .font-mono{font-family:'JetBrains Mono',monospace}
 .w-full{width:100%}
 
-/* AUTH PAGE */
+/* ================= AUTH PAGE (DIPERBAIKI KE TENGAH) ================= */
 .auth-wrap{
-  display:flex;align-items:center;justify-content:center;
-  min-height:100vh;padding:20px;position:relative;z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  width:100%;
+  padding:24px;
+  position:relative;
+  z-index:1;
 }
 .auth-box{
-  width:100%;max-width:440px;padding:40px 36px;
-  background:rgba(13,13,20,.95);backdrop-filter:blur(24px);
-  border:1px solid var(--border);border-radius:var(--radius-xl);
-  box-shadow:var(--shadow-lg);position:relative;overflow:hidden;
+  width:100%;
+  max-width:440px;
+  padding:40px 36px;
+  background:rgba(13,13,20,.95);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  border:1px solid var(--border);
+  border-radius:var(--radius-xl);
+  box-shadow:var(--shadow-lg);
+  position:relative;
+  overflow:hidden;
+  margin:auto;
   animation:fadeInUp .6s cubic-bezier(.4,0,.2,1);
 }
 .auth-box::before{
@@ -161,17 +177,12 @@ input::placeholder,textarea::placeholder{color:var(--text-muted)}
 .btn-sm{padding:6px 14px;font-size:11px}
 .btn-lg{padding:14px 32px;font-size:14px}
 
-/* LAYOUT */
-#app{display:flex;min-height:100vh;position:relative;z-index:1}
+/* LAYOUT APP */
+#app{display:flex;min-height:100vh;width:100%;position:relative;z-index:1}
 .sidebar{
   width:280px;background:rgba(10,10,15,.85);backdrop-filter:blur(24px);
   border-right:1px solid var(--border);display:flex;flex-direction:column;
   flex-shrink:0;padding:20px;position:relative;
-}
-.sidebar::after{
-  content:'';position:absolute;top:0;right:-1px;width:1px;height:100%;
-  background:linear-gradient(180deg,transparent 0%,var(--red) 30%,var(--green) 70%,transparent 100%);
-  opacity:.5;
 }
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
 .brand img{
@@ -418,14 +429,14 @@ const API = {
 
 const state = { user:null, view:'chat', sessionId:null, sessions:[], messages:[], plans:{}, activeSub:null, balance:0, streaming:false, abortController:null };
 
-/* ═══ AUTH VIEW (TANPA INFO ADMIN DEFAULT — AMAN) ═══ */
+/* ================= AUTH VIEW (TANPA INFO ADMIN) ================= */
 function renderAuth(){
   document.getElementById('app').innerHTML = `
     <div class="auth-wrap">
       <div class="auth-box">
         <img src="https://c.top4top.io/p_3925lctl51.jpeg" alt="Logo" class="auth-logo">
         <h1>PegasusMetaSec</h1>
-        <p class="auth-subtitle">🛡️ Elite Cybersecurity AI Workspace · v5.0</p>
+        <p class="auth-subtitle">Wormp Gpt Pegasus Ilegal</p>
 
         <div class="tabs">
           <button id="tabLogin" class="active">Login</button>
@@ -450,7 +461,7 @@ function renderAuth(){
         </form>
 
         <div style="text-align:center;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);font-size:11px;color:var(--text-muted);line-height:1.8">
-          🔒 Dilindungi enkripsi PBKDF2 · Rate-limited · Anti-Brute Force
+          🔒 Dilindungi enkripsi 
         </div>
       </div>
     </div>`;
