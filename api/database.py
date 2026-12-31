@@ -77,7 +77,6 @@ class DB:
         self.conn.executescript(self.SCHEMA)
         self.conn.commit()
 
-    # ─── Users ───
     def create_user(self, username, email, password_hash, role="user"):
         with self.lock:
             c = self.conn.cursor()
@@ -121,7 +120,6 @@ class DB:
             c.execute("SELECT id,username,email,role,created_at FROM users ORDER BY id DESC")
             return [dict(r) for r in c.fetchall()]
 
-    # ─── Sessions ───
     def create_session(self, sid, user_id, title="New Chat"):
         with self.lock:
             c = self.conn.cursor()
@@ -177,7 +175,6 @@ class DB:
             )
             return [dict(r) for r in c.fetchall()]
 
-    # ─── Subscriptions ───
     def create_subscription(self, user_id, plan_key, amount, qris_url, qris_ref):
         with self.lock:
             c = self.conn.cursor()
@@ -251,7 +248,6 @@ class DB:
     def is_subscription_active(self, user_id):
         return self.get_active_subscription(user_id) is not None
 
-    # ─── Balance ───
     def get_balance(self, user_id):
         with self.lock:
             c = self.conn.cursor()
@@ -269,7 +265,6 @@ class DB:
             )
             self.conn.commit()
 
-    # ─── Audit ───
     def log_action(self, user_id, action, detail, ip=""):
         with self.lock:
             c = self.conn.cursor()
@@ -285,7 +280,6 @@ class DB:
             c.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,))
             return [dict(r) for r in c.fetchall()]
 
-    # ─── Stats ───
     def get_stats(self):
         with self.lock:
             c = self.conn.cursor()
