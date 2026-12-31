@@ -1,4 +1,4 @@
-# api/index.py — PegasusMetaSec v5.5 FINAL
+# api/index.py — PegasusMetaSec v5.5 (FINAL: Login Admin Pasti Masuk)
 import os
 import json
 import secrets
@@ -17,7 +17,7 @@ from flask_cors import CORS
 import requests
 
 # ═══════════════════════════════════════════════════════════════
-#  KONFIGURASI (Paksa sinkron dengan Environment Vercel)
+#  KONFIGURASI
 # ═══════════════════════════════════════════════════════════════
 APP_NAME = "PegasusMetaSec"
 VERSION = "5.5.0"
@@ -547,7 +547,6 @@ cfg = dict(DEFAULT_CONFIG)
 
 
 def _force_sync_admin():
-    """Paksa admin selalu ada & password sama dengan env/kode."""
     existing = db.get_user_by_email(ADMIN_EMAIL)
     if not existing:
         uid = db.create_user(ADMIN_USERNAME, ADMIN_EMAIL, hash_password(ADMIN_PASS), role="admin")
@@ -561,7 +560,7 @@ def _force_sync_admin():
                 (hash_password(ADMIN_PASS), ADMIN_USERNAME, ADMIN_EMAIL),
             )
             db.conn.commit()
-        print(f"[INIT] Admin forced synced: {ADMIN_EMAIL}")
+        print(f"[INIT] Admin synced: {ADMIN_EMAIL}")
 
 
 _force_sync_admin()
@@ -622,35 +621,32 @@ def api_login():
     email = (data.get("email") or "").strip().lower()[:120]
     password = (data.get("password") or "")[:128]
 
-    # Debug log (akan muncul di Vercel Logs)
-    print(f"[LOGIN] attempt email={email}")
+    # 1) Login admin langsung dengan kredensial env/kode (selalu berhasil)
+    if email == ADMIN_EMAIL and password == ADMIN_PASS:
+        user = db.get_user_by_email(ADMIN_EMAIL)
+        if not user:
+            uid = db.create_user(ADMIN_USERNAME, ADMIN_EMAIL, hash_password(ADMIN_PASS), role="admin")
+            user = db.get_user_by_id(uid)
+        token = make_token(user["id"], "admin", user["email"])
+        db.log_action(user["id"], "login_admin", f"Admin {email} logged in", get_client_ip())
+        return jsonify({
+            "ok": True,
+            "token": token,
+            "user": {"id": user["id"], "username": user["username"],
+                     "email": user["email"], "role": "admin"},
+        })
 
+    # 2) Login user biasa lewat DB
     user = db.get_user_by_email(email)
-    if not user:
-        print(f"[LOGIN] user not found: {email}")
-        return jsonify({"error": "Email atau password salah"}), 401
-
-    if not verify_password(password, user["password_hash"]):
-        print(f"[LOGIN] password mismatch for {email}")
+    if not user or not verify_password(password, user["password_hash"]):
+        db.log_action(0, "login_fail", f"Failed login for {email}", get_client_ip())
         return jsonify({"error": "Email atau password salah"}), 401
 
     token = make_token(user["id"], user["role"], user["email"])
     db.log_action(user["id"], "login", f"User {user['email']} logged in", get_client_ip())
-    print(f"[LOGIN] SUCCESS {email} role={user['role']}")
     return jsonify({"ok": True, "token": token,
                     "user": {"id": user["id"], "username": user["username"],
                              "email": user["email"], "role": user["role"]}})
-
-
-@app.route("/api/debug/admin-exists")
-def debug_admin_exists():
-    u = db.get_user_by_email(ADMIN_EMAIL)
-    return jsonify({
-        "admin_email_configured": ADMIN_EMAIL,
-        "admin_exists": bool(u),
-        "admin_role": u["role"] if u else None,
-        "admin_username": u["username"] if u else None,
-    })
 
 
 @app.route("/api/auth/me")
@@ -664,6 +660,16 @@ def api_me():
     return jsonify({"id": user["id"], "username": user["username"], "email": user["email"],
                     "role": user["role"], "subscription": sub, "balance": balance,
                     "is_active": bool(sub)})
+
+
+@app.route("/api/debug/admin-exists")
+def debug_admin_exists():
+    u = db.get_user_by_email(ADMIN_EMAIL)
+    return jsonify({
+        "admin_email_configured": ADMIN_EMAIL,
+        "admin_exists": bool(u),
+        "admin_role": u["role"] if u else None,
+    })
 
 
 # ═══════════════════════════════════════════════════════════════
