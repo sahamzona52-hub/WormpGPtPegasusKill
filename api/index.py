@@ -1,4 +1,4 @@
-# api/index.py — PegasusMetaSec v5.4 (Final: Login Fix + Paid QRIS + Vercel Ready)
+# api/index.py — PegasusMetaSec v5.5 FINAL
 import os
 import json
 import secrets
@@ -17,10 +17,10 @@ from flask_cors import CORS
 import requests
 
 # ═══════════════════════════════════════════════════════════════
-#  KONFIGURASI
+#  KONFIGURASI (Paksa sinkron dengan Environment Vercel)
 # ═══════════════════════════════════════════════════════════════
 APP_NAME = "PegasusMetaSec"
-VERSION = "5.4.0"
+VERSION = "5.5.0"
 
 TMP_DIR = Path("/tmp/pegasusmetasec")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -32,9 +32,9 @@ SECRET_KEY = os.environ.get(
     "SECRET_KEY",
     "dev-secret-key-ganti-di-vercel-64-karakter-0123456789abcdef",
 )
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@pegasus.com")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@pegasus.com").strip().lower()
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "PasswordAndaYangKuat123!")
-ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip()
 
 QRIS_API_URL = os.environ.get("QRIS_API_URL", "")
 QRIS_API_KEY = os.environ.get("QRIS_API_KEY", "")
@@ -546,8 +546,8 @@ db = DB()
 cfg = dict(DEFAULT_CONFIG)
 
 
-def _seed_admin():
-    """Selalu pastikan admin ada dan password sinkron dengan config/env terbaru."""
+def _force_sync_admin():
+    """Paksa admin selalu ada & password sama dengan env/kode."""
     existing = db.get_user_by_email(ADMIN_EMAIL)
     if not existing:
         uid = db.create_user(ADMIN_USERNAME, ADMIN_EMAIL, hash_password(ADMIN_PASS), role="admin")
@@ -561,10 +561,10 @@ def _seed_admin():
                 (hash_password(ADMIN_PASS), ADMIN_USERNAME, ADMIN_EMAIL),
             )
             db.conn.commit()
-        print(f"[INIT] Admin password synced: {ADMIN_EMAIL}")
+        print(f"[INIT] Admin forced synced: {ADMIN_EMAIL}")
 
 
-_seed_admin()
+_force_sync_admin()
 
 
 def _sse(d):
@@ -618,21 +618,39 @@ def api_register():
 
 @app.route("/api/auth/login", methods=["POST"])
 def api_login():
-    """Tanpa rate-limit agar tidak terkunci saat testing & deploy."""
     data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()[:120]
     password = (data.get("password") or "")[:128]
 
+    # Debug log (akan muncul di Vercel Logs)
+    print(f"[LOGIN] attempt email={email}")
+
     user = db.get_user_by_email(email)
-    if not user or not verify_password(password, user["password_hash"]):
-        db.log_action(0, "login_fail", f"Failed login for {email}", get_client_ip())
+    if not user:
+        print(f"[LOGIN] user not found: {email}")
+        return jsonify({"error": "Email atau password salah"}), 401
+
+    if not verify_password(password, user["password_hash"]):
+        print(f"[LOGIN] password mismatch for {email}")
         return jsonify({"error": "Email atau password salah"}), 401
 
     token = make_token(user["id"], user["role"], user["email"])
     db.log_action(user["id"], "login", f"User {user['email']} logged in", get_client_ip())
+    print(f"[LOGIN] SUCCESS {email} role={user['role']}")
     return jsonify({"ok": True, "token": token,
                     "user": {"id": user["id"], "username": user["username"],
                              "email": user["email"], "role": user["role"]}})
+
+
+@app.route("/api/debug/admin-exists")
+def debug_admin_exists():
+    u = db.get_user_by_email(ADMIN_EMAIL)
+    return jsonify({
+        "admin_email_configured": ADMIN_EMAIL,
+        "admin_exists": bool(u),
+        "admin_role": u["role"] if u else None,
+        "admin_username": u["username"] if u else None,
+    })
 
 
 @app.route("/api/auth/me")
