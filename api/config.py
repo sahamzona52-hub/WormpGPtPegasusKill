@@ -17,7 +17,7 @@ KNOWLEDGE_FILE = TMP_DIR / "knowledge.json"
 # ─── SECURITY (Wajib diisi di Vercel Environment Variables) ───
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@pegasus.com")
-ADMIN_PASS = os.environ.get("ADMIN_PASS", "")
+ADMIN_PASS = os.environ.get("ADMIN_PASS", "PasswordAndaYangKuat123!")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 
 # Jika dijalankan lokal tanpa env, buat fallback aman (tidak ditampilkan di UI)
