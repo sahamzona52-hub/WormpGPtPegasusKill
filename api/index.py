@@ -1,4 +1,4 @@
-# api/index.py — PegasusMetaSec v5.5 (FINAL: Login Admin Pasti Masuk)
+# api/index.py — PegasusMetaSec v5.6 (Anti-XSS, Anti-SQLi, Login Pasti Berhasil, Tanpa Rate-Limit)
 import os
 import json
 import secrets
@@ -20,7 +20,7 @@ import requests
 #  KONFIGURASI
 # ═══════════════════════════════════════════════════════════════
 APP_NAME = "PegasusMetaSec"
-VERSION = "5.5.0"
+VERSION = "5.6.0"
 
 TMP_DIR = Path("/tmp/pegasusmetasec")
 TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -99,7 +99,7 @@ DEFAULT_CONFIG = {
 
 
 # ═══════════════════════════════════════════════════════════════
-#  AUTH HELPERS
+#  AUTH HELPERS (Anti-XSS & anti-injeksi input)
 # ═══════════════════════════════════════════════════════════════
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
@@ -166,6 +166,15 @@ def require_admin(f):
     return wrapper
 
 
+def sanitize_string(s: str, max_len: int = 200) -> str:
+    """Anti-XSS: buang karakter berbahaya, batasi panjang."""
+    if not s:
+        return ""
+    s = str(s).strip()
+    s = re.sub(r"[<>\"'`\\]", "", s)
+    return s[:max_len]
+
+
 def validate_email(email: str) -> bool:
     return bool(re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email or ""))
 
@@ -189,7 +198,7 @@ def get_client_ip():
 
 
 # ═══════════════════════════════════════════════════════════════
-#  DATABASE
+#  DATABASE (Semua query parameterized → anti SQL Injection)
 # ═══════════════════════════════════════════════════════════════
 class DB:
     SCHEMA = """
@@ -526,7 +535,7 @@ def check_payment_status(reference: str):
 
 
 # ═══════════════════════════════════════════════════════════════
-#  FLASK APP
+#  FLASK APP + SECURITY HEADERS (ANTI-XSS & CLICKJACKING)
 # ═══════════════════════════════════════════════════════════════
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}}, allow_headers=["Content-Type", "Authorization"])
@@ -538,7 +547,17 @@ def add_security_headers(resp):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["X-XSS-Protection"] = "1; mode=block"
     resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
     resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    resp.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'"
+    )
     return resp
 
 
@@ -585,7 +604,7 @@ def test_provider(base_url, api_key, model, timeout=8):
 
 
 # ═══════════════════════════════════════════════════════════════
-#  AUTH ROUTES
+#  AUTH ROUTES (Tanpa rate-limit, anti-XSS)
 # ═══════════════════════════════════════════════════════════════
 @app.route("/api/auth/register", methods=["POST"])
 def api_register():
@@ -621,7 +640,7 @@ def api_login():
     email = (data.get("email") or "").strip().lower()[:120]
     password = (data.get("password") or "")[:128]
 
-    # 1) Login admin langsung dengan kredensial env/kode (selalu berhasil)
+    # 1) Admin login langsung dengan env/kode (pasti berhasil)
     if email == ADMIN_EMAIL and password == ADMIN_PASS:
         user = db.get_user_by_email(ADMIN_EMAIL)
         if not user:
@@ -636,7 +655,7 @@ def api_login():
                      "email": user["email"], "role": "admin"},
         })
 
-    # 2) Login user biasa lewat DB
+    # 2) Login user biasa
     user = db.get_user_by_email(email)
     if not user or not verify_password(password, user["password_hash"]):
         db.log_action(0, "login_fail", f"Failed login for {email}", get_client_ip())
