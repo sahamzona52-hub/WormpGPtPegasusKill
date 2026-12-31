@@ -10,7 +10,6 @@ def create_qris_payment(user_id: int, plan_key: str):
 
     ref = f"PGS-{user_id}-{uuid.uuid4().hex[:10].upper()}"
 
-    # Mode simulasi jika QRIS_API_KEY kosong
     if not QRIS_API_KEY:
         qr_url = (
             f"https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="
@@ -24,7 +23,6 @@ def create_qris_payment(user_id: int, plan_key: str):
             "simulated": True,
         }, None
 
-    # Mode real: panggil gateway QRIS
     try:
         headers = {
             "Authorization": f"Bearer {QRIS_API_KEY}",
