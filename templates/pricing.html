@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pricing — PegasusMetaSec</title>
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="https://c.top4top.io/p_3925lctl51.jpeg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/auth.css">
+<style>
+.pricing-container { max-width: 1200px; margin: 0 auto; padding: 60px 20px; position: relative; z-index: 1; }
+.pricing-header { text-align: center; margin-bottom: 60px; }
+.pricing-badge {
+  display: inline-block; padding: 8px 20px;
+  background: rgba(0, 255, 157, 0.1);
+  border: 1px solid var(--green-dark);
+  border-radius: 999px;
+  color: var(--green);
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.pricing-title {
+  font-size: 48px; font-weight: 900;
+  background: var(--grad-elite);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -1.5px; line-height: 1.1;
+  margin-bottom: 16px;
+}
+.pricing-sub { font-size: 16px; color: var(--text-dim); max-width: 600px; margin: 0 auto; }
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-bottom: 60px;
+}
+.plan {
+  padding: 32px 28px;
+  background: rgba(16, 16, 24, 0.85);
+  border: 1.5px solid var(--border-light);
+  border-radius: 20px;
+  backdrop-filter: blur(20px);
+  transition: all 0.35s;
+  position: relative;
+  overflow: hidden;
+}
+.plan::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 4px;
+  background: var(--grad-elite);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.plan:hover::before { opacity: 1; }
+.plan:hover {
+  transform: translateY(-8px);
+  border-color: var(--green-dark);
+  box-shadow: 0 20px 60px rgba(0, 255, 157, 0.2);
+}
+.plan.featured {
+  border-color: var(--green);
+  background: linear-gradient(135deg, rgba(0, 255, 157, 0.08), rgba(16, 16, 24, 0.95));
+  transform: scale(1.03);
+}
+.plan.featured::before { opacity: 1; }
+.plan.featured-badge {
+  position: absolute; top: 20px; right: 20px;
+  padding: 4px 12px;
+  background: var(--grad-green);
+  color: var(--bg-0);
+  font-size: 10px; font-weight: 900;
+  border-radius: 999px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.plan-name {
+  font-size: 20px; font-weight: 800;
+  color: var(--text); margin-bottom: 8px;
+}
+.plan-desc {
+  font-size: 13px; color: var(--text-muted);
+  margin-bottom: 24px;
+}
+.plan-price {
+  font-size: 38px; font-weight: 900;
+  background: var(--grad-elite);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+  letter-spacing: -1px;
+}
+.plan-duration {
+  font-size: 12px; color: var(--text-muted);
+  margin-bottom: 24px;
+}
+.plan-features {
+  list-style: none;
+  margin-bottom: 28px;
+}
+.plan-features li {
+  padding: 8px 0;
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.plan-features li::before {
+  content: '✓';
+  color: var(--green);
+  font-weight: 900;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.plan-btn {
+  width: 100%; padding: 14px 20px;
+  background: var(--grad-red);
+  color: #fff; border: none;
+  border-radius: 12px;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-family: inherit;
+  box-shadow: 0 6px 24px rgba(255, 34, 68, 0.4);
+}
+.plan-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 36px rgba(255, 34, 68, 0.6);
+}
+.plan.featured .plan-btn {
+  background: var(--grad-green);
+  color: var(--bg-0);
+  box-shadow: 0 6px 24px rgba(0, 255, 157, 0.4);
+}
+.plan.featured .plan-btn:hover {
+  box-shadow: 0 12px 36px rgba(0, 255, 157, 0.6);
+}
+
+/* QRIS MODAL */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(12px);
+  z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-content {
+  background: rgba(16, 16, 24, 0.98);
+  border: 1px solid var(--border-light);
+  border-radius: 24px;
+  padding: 36px;
+  max-width: 520px; width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+}
+.modal-content::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 4px;
+  background: var(--grad-elite);
+  border-radius: 24px 24px 0 0;
+}
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: transparent; border: none;
+  color: var(--text-muted); font-size: 24px;
+  cursor: pointer; padding: 4px 10px;
+  border-radius: 8px;
+}
+.modal-close:hover {
+  background: var(--red-dark); color: #fff;
+}
+.qris-box {
+  background: #fff;
+  padding: 24px;
+  border-radius: 16px;
+  text-align: center;
+  margin: 20px 0;
+}
+.qris-box img {
+  max-width: 280px;
+  width: 100%;
+  border-radius: 8px;
+}
+.unique-code-box {
+  background: rgba(0, 255, 157, 0.08);
+  border: 2px dashed var(--green);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  margin: 16px 0;
+}
+.unique-code-label {
+  font-size: 11px; color: var(--green);
+  text-transform: uppercase; letter-spacing: 1.5px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.unique-code-value {
+  font-family: 'Courier New', monospace;
+  font-size: 24px; font-weight: 900;
+  color: var(--green);
+  letter-spacing: 3px;
+}
+.instructions {
+  padding: 16px;
+  background: rgba(0, 212, 255, 0.08);
+  border-left: 3px solid var(--cyan);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.8;
+  white-space: pre-line;
+  margin-bottom: 16px;
+}
+.amount-box {
+  text-align: center;
+  padding: 20px;
+  background: rgba(255, 34, 68, 0.08);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.amount-label {
+  font-size: 11px; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.amount-value {
+  font-size: 28px; font-weight: 900;
+  color: var(--red);
+}
+.btn-back {
+  width: 100%; padding: 14px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1.5px solid var(--border-light);
+  border-radius: 12px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 12px;
+}
+.btn-back:hover {
+  color: var(--green);
+  border-color: var(--green-dark);
+}
+.hidden { display: none !important; }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css">
+</head>
+<body>
+<div class="auth-bg">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="grid-overlay"></div>
+</div>
+
+<div class="pricing-container">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:40px">
+    <button class="btn-secondary" style="width:auto;padding:10px 20px" onclick="window.location='/'">
+      ← Kembali ke Chat
+    </button>
+    <button class="btn-secondary" style="width:auto;padding:10px 20px" onclick="window.location='/dashboard'">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg> Dashboard
+    </button>
+  </div>
+
+  <div class="pricing-header">
+    <img class="head-logo" src="https://c.top4top.io/p_3925lctl51.jpeg" alt="Logo PegasusMetaSec" style="width:72px;height:72px;margin:0 auto 16px;display:block" onerror="this.style.display='none'">
+    <div class="pricing-badge">✦ Premium Plans</div>
+    <h1 class="pricing-title">Pilih Paket Anda</h1>
+    <p class="pricing-sub">Bayar via QRIS, akses instan. Tanpa kartu kredit, tanpa ribet.</p>
+  </div>
+
+  <div class="plans-grid" id="plansGrid">
+    <div style="text-align:center;color:var(--text-muted);padding:40px;grid-column:1/-1">Loading plans...</div>
+  </div>
+</div>
+
+<!-- QRIS MODAL -->
+<div id="qrisModal" class="modal hidden">
+  <div class="modal-content">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 style="font-size:22px;font-weight:800;margin-bottom:8px">💳 Pembayaran QRIS</h2>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px" id="modalPlanName"></p>
+
+    <div class="amount-box">
+      <div class="amount-label">Total Pembayaran</div>
+      <div class="amount-value" id="modalAmount">Rp 0</div>
+    </div>
+
+    <div class="qris-box">
+      <img id="qrisImg" src="" alt="QRIS">
+      <p style="font-size:11px;color:#666;margin-top:8px">Scan dengan aplikasi bank / e-wallet apapun</p>
+    </div>
+
+    <div class="unique-code-box">
+      <div class="unique-code-label">Kode Unik (Wajib diisi di keterangan)</div>
+      <div class="unique-code-value" id="modalCode">-</div>
+    </div>
+
+    <div class="instructions" id="modalInstructions"></div>
+
+    <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-bottom:12px">
+      Admin akan verifikasi dalam 1-5 menit. Plan aktif otomatis.
+    </p>
+
+    <button class="btn-back" onclick="closeModal()">Tutup</button>
+  </div>
+</div>
+
+<script>
+const TOKEN = localStorage.getItem('token');
+if (!TOKEN) window.location = '/login';
+const API = (path, opts = {}) => fetch('/api' + path, {
+  ...opts,
+  headers: { ...(opts.headers || {}), 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }
+});
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function loadPlans() {
+  try {
+    const r = await fetch('/api/plans');
+    const d = await r.json();
+    const grid = document.getElementById('plansGrid');
+    grid.innerHTML = d.plans.map((p, i) => {
+      const isFeatured = p.id === 'biweekly';
+      return `
+        <div class="plan ${isFeatured ? 'featured' : ''}">
+          ${isFeatured ? '<div class="featured-badge">POPULAR</div>' : ''}
+          <div class="plan-name">${esc(p.name)}</div>
+          <div class="plan-desc">Akses penuh selama ${esc(p.duration_days)} hari</div>
+          <div class="plan-price">${esc(p.label)}</div>
+          <div class="plan-duration">≈ Rp ${Math.round(p.price / p.duration_days).toLocaleString()}/hari</div>
+          <ul class="plan-features">
+            ${p.features.map((f) => `<li>${esc(f)}</li>`).join('')}
+          </ul>
+          <button class="plan-btn" onclick="choosePlan('${p.id}')">Pilih Paket Ini →</button>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    document.getElementById('plansGrid').innerHTML = '<div style="color:var(--red)">Error loading plans: ' + e.message + '</div>';
+  }
+}
+
+async function choosePlan(planId) {
+  try {
+    const r = await API('/payments/create', {
+      method: 'POST',
+      body: JSON.stringify({ plan_id: planId })
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      alert('Error: ' + (d.error || 'Unknown'));
+      return;
+    }
+    const p = d.payment;
+    document.getElementById('modalPlanName').textContent = p.plan.name + ' — ' + p.plan.duration_days + ' hari';
+    document.getElementById('modalAmount').textContent = 'Rp ' + p.amount.toLocaleString();
+    document.getElementById('qrisImg').src = p.qris_url;
+    document.getElementById('modalCode').textContent = p.unique_code;
+    document.getElementById('modalInstructions').textContent = p.instructions;
+    document.getElementById('qrisModal').classList.remove('hidden');
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+function closeModal() {
+  document.getElementById('qrisModal').classList.add('hidden');
+}
+
+loadPlans();
+</script>
+</body>
+</html>
